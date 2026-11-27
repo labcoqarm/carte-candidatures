@@ -4,6 +4,8 @@ Carte pour suivre ses candidatures d'emploi : chaque offre est un point sur un f
 
 Carte en ligne, avec des offres fictives : https://labcoqarm.github.io/carte-candidatures/
 
+![Carte avec les offres de démonstration](img/apercu.png)
+
 ## Ce que fait la carte
 
 - Filtres par statut. À l'ouverture, les refus et offres closes sont cachés.
