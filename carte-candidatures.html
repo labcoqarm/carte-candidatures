@@ -786,7 +786,7 @@ async function pageDe(u){
   try{
     const r = await fetch(u);
     if(r.ok) return await r.text();
-  }catch(e){ /* refus du site : on passe par le lecteur */ }
+  }catch(e){ setMsg("Le site refuse la lecture directe, passage par r.jina.ai."); }
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), 45000);
   const r = await fetch('https://r.jina.ai/' + u, {headers:{'X-Return-Format':'html'}, signal:c.signal});
@@ -850,7 +850,7 @@ async function chercheAdresse(d){
     try{
       const g = await geocoder(d.addr);
       if(g && g.exact){ d.lat = +g.lat.toFixed(6); d.lon = +g.lon.toFixed(6); d.prec = 'adresse'; d.exact = true; return true; }
-    }catch(e){ /* on passe à la recherche par nom */ }
+    }catch(e){ console.warn('Géocodage de l\'adresse impossible, recherche par nom :', d.addr); }
   }
   const bases = [];
   if(d.org && d.addr) bases.push(`${d.org}, ${d.addr}`);
@@ -863,7 +863,7 @@ async function chercheAdresse(d){
       if(!j.length) { await pause(1100); continue; }
       const a = j[0].address || {};
       const rue = a.road || a.pedestrian || a.neighbourhood;
-      if(!rue){ await pause(1100); continue; }   // on refuse un simple centroïde de commune
+      if(!rue){ await pause(1100); continue; } // on refuse un simple centroïde de commune
       const ville = a.city || a.town || a.village || a.municipality || '';
       d.addr = [[a.house_number, rue].filter(Boolean).join(' '), a.postcode, ville].filter(Boolean).join(', ');
       d.lat = +(+j[0].lat).toFixed(6);
@@ -872,7 +872,7 @@ async function chercheAdresse(d){
       d.exact = true;
       await pause(1100);
       return true;
-    }catch(e){ await pause(1100); }
+    }catch(e){ console.warn('Nominatim sans réponse pour', q); await pause(1100); }
   }
   return false;
 }
