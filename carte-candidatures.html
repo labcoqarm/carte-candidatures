@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carte des candidatures</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#1a1c20;
@@ -23,7 +20,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  font-family:"Atkinson Hyperlegible",system-ui,sans-serif;
+  font-family:Arial,Helvetica,sans-serif;
   color:var(--ink);background:var(--paper);
   display:flex;height:100vh;overflow:hidden;
 }
@@ -41,18 +38,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1{font-size:19px;margin:0 0 2px;letter-spacing:-.01em}
 .sub{font-size:13px;color:var(--ink-soft);margin:0}
 
-#filters{display:flex;gap:6px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#filters{display:flex;gap:4px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+/* filtres de statut écrits comme une légende de carte : symbole, libellé, effectif */
 .chip{
-  border:1px solid var(--line);background:transparent;border-radius:2px;
-  padding:5px 10px;font-size:13px;cursor:pointer;display:flex;gap:7px;align-items:center;
+  border:0;background:none;padding:2px 0;margin-right:12px;
+  font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center;
 }
 .chip .dot{width:9px;height:9px;border-radius:50%}
 .chip[data-k=todo] .dot{background:transparent;border:2.5px solid var(--todo)}
 .chip[data-k=live] .dot{background:var(--live)}
 .chip[data-k=closed] .dot{background:var(--closed)}
 .chip .n{color:var(--ink-soft);font-size:12px}
-.chip[aria-pressed=false]{opacity:.42;text-decoration:line-through}
-.chip:hover{border-color:var(--ink-soft)}
+.chip[aria-pressed=false]{color:#a3a6ab}
+.chip[aria-pressed=false] .dot{opacity:.35}
+.chip:hover{text-decoration:underline}
 
 #tools{display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
 .btn{
@@ -66,22 +65,29 @@ h1{font-size:19px;margin:0 0 2px;letter-spacing:-.01em}
 #list{overflow-y:auto;flex:1;min-height:0}
 .row{
   width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);
-  padding:11px 20px 11px 17px;cursor:pointer;display:block;border-left:3px solid transparent;
+  padding:10px 20px 10px 34px;cursor:pointer;display:block;position:relative;
 }
 .row:hover{background:#fafbfa}
-.row.sel{background:#f4f7f8;border-left-color:var(--live)}
+.row.sel{background:#eef3f5}
 .row .nm{font-weight:700;font-size:14px;line-height:1.25}
 .row .ps{font-size:13px;color:var(--ink-soft);line-height:1.3}
-.row .mt{font-size:12px;color:var(--ink-soft);margin-top:3px;display:flex;gap:8px;align-items:center}
-.row[data-k=todo]{border-left-color:var(--todo)}
-.row[data-k=live]{border-left-color:var(--live)}
-.row[data-k=closed]{border-left-color:var(--closed)}
+.row .mt{font-size:12px;color:var(--ink-soft);margin-top:3px}
+/* même symbole que le point sur la carte, devant le nom */
+.row::before{content:"";position:absolute;left:16px;top:14px;width:9px;height:9px;border-radius:50%;box-sizing:border-box}
+.row[data-k=todo]::before{border:2.5px solid var(--todo)}
+.row[data-k=live]::before{background:var(--live)}
+.row[data-k=closed]::before{background:var(--closed);width:8px;height:8px}
 .row[data-k=closed] .nm{font-weight:400}
 .nopos{color:var(--todo)}
+/* échéance proche : comme dans les suivis de candidatures (Huntr, Teal), la date limite qui approche saute aux yeux */
+.urgent{color:var(--todo);font-weight:700;white-space:nowrap}
+.depasse{color:var(--ink-soft);text-decoration:line-through}
+.pin-urgent{box-shadow:0 0 0 3px rgba(194,97,15,.28)}
+.tuiles-attenuees{filter:saturate(.25) contrast(.9) brightness(1.05)}
 .group{font-size:12px;color:var(--ink-soft);padding:12px 20px 4px;border-bottom:1px solid var(--line);background:#fafbfa}
 
 /* ---------- carte ---------- */
-#map{flex:1;min-width:0}
+#map{flex:1;min-width:0;background:#d4d9da}
 .pin{border-radius:50%;box-sizing:border-box}
 .pin-todo{background:#fff;border:4px solid var(--todo)}
 .pin-live{background:var(--live);border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
@@ -297,7 +303,11 @@ function uid(){ return Math.random().toString(36).slice(2,10); }
 /* ---------- carte ---------- */
 const map = L.map('map', {zoomControl:true}).setView([44.2, 3.4], 6);
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const PLAN_IGN = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+// fond par défaut atténué : les routes et la végétation en couleurs vives ne concurrencent plus les points des offres
 const fonds = {
+  "Plan IGN atténué": L.tileLayer(PLAN_IGN, {maxZoom:19, className:'tuiles-attenuees', attribution:'&copy; IGN Géoplateforme'}),
+  "Plan IGN": L.tileLayer(PLAN_IGN, {maxZoom:19, attribution:'&copy; IGN Géoplateforme'}),
   "Plan OSM (France)": L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
     subdomains:'abc', maxZoom:19, attribution: OSM_ATTR + ', rendu OpenStreetMap France'
   }),
@@ -316,7 +326,7 @@ const fonds = {
 };
 
 // Si un fond refuse de servir (clé exigée, référent bloqué), on passe au suivant.
-const secours = ["Plan OSM (France)", "Plan OSM (HOT)", "Plan Esri"];
+const secours = ["Plan IGN atténué", "Plan OSM (France)", "Plan OSM (HOT)", "Plan Esri"];
 let fondActuel = 0, erreurs = 0;
 function poserFond(i){
   fondActuel = i; erreurs = 0;
@@ -331,14 +341,33 @@ function poserFond(i){
 }
 poserFond(0);
 L.control.layers(fonds, null, {position:'topright'}).addTo(map);
+L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
 
 const layer = L.layerGroup().addTo(map);
 
-function icon(state){
+// jours restants avant la date limite (négatif si elle est passée), null sans date limite
+function joursRestants(d){
+  if(!d.limite) return null;
+  const auj = new Date(); auj.setHours(0,0,0,0);
+  return Math.round((new Date(d.limite + 'T00:00:00') - auj) / 864e5);
+}
+function urgent(d){
+  const j = joursRestants(d);
+  return d.state === 'todo' && j !== null && j >= 0 && j <= 10;
+}
+function texteLimite(d){
+  const j = joursRestants(d);
+  if(j === null || d.state === 'closed') return '';
+  if(j < 0) return d.state === 'todo' ? `, <span class="depasse">limite ${fdate(d.limite)}</span>` : '';
+  if(urgent(d)) return `, <span class="urgent">${j === 0 ? "limite aujourd'hui" : 'limite dans ' + j + ' j'}</span>`;
+  return ', limite ' + fdate(d.limite);
+}
+
+function icon(state, d){
   const size = state === 'closed' ? 13 : 16;
   return L.divIcon({
     className:'',
-    html:`<div class="pin pin-${state}" style="width:${size}px;height:${size}px"></div>`,
+    html:`<div class="pin pin-${state}${d && urgent(d) ? ' pin-urgent' : ''}" style="width:${size}px;height:${size}px"></div>`,
     iconSize:[size,size], iconAnchor:[size/2,size/2], popupAnchor:[0,-size/2]
   });
 }
@@ -375,7 +404,7 @@ function draw(){
   layer.clearLayers();
   data.forEach((d,i) => {
     if(!shown[d.state] || d.lat == null) return;
-    const m = L.marker([d.lat, d.lon], {icon:icon(d.state), title:d.org});
+    const m = L.marker([d.lat, d.lon], {icon:icon(d.state, d), title:d.org});
     m.bindPopup(popupHtml(d,i));
     m.on('popupopen', () => { selected = d.id; renderList(); });
     m.addTo(layer);
@@ -399,7 +428,8 @@ function renderCounts(){
 function renderList(){
   const list = document.getElementById('list');
   const vis = data.map((d,i) => ({d,i})).filter(x => shown[x.d.state]);
-  vis.sort((a,b) => (b.d.date||b.d.pub||'').localeCompare(a.d.date||a.d.pub||''));
+  // les offres à faire dont la limite approche passent en tête, les autres par date décroissante
+  vis.sort((a,b) => (urgent(b.d) - urgent(a.d)) || (urgent(a.d) && urgent(b.d) ? a.d.limite.localeCompare(b.d.limite) : 0) || (b.d.date||b.d.pub||'').localeCompare(a.d.date||a.d.pub||''));
   const placed = vis.filter(x => x.d.lat != null);
   const loose = vis.filter(x => x.d.lat == null);
   let html = placed.map(x => rowHtml(x.d, x.i)).join('');
@@ -421,7 +451,7 @@ function rowHtml(d, i){
   return `<button class="row ${selected===d.id?'sel':''}" data-k="${d.state}" data-i="${i}">
     <div class="nm">${esc(d.org)}</div>
     <div class="ps">${esc(d.job)}</div>
-    <div class="mt">${[d.date?fdate(d.date):d.pub?'publiée le '+fdate(d.pub):'sans date', d.limite && d.state!=='closed'?'limite '+fdate(d.limite):'', d.addr?esc(d.addr):'', d.lat==null?'<span class="nopos">à placer</span>':''].filter(Boolean).join(', ')}</div>
+    <div class="mt">${[d.date?fdate(d.date):d.pub?'publiée le '+fdate(d.pub):'sans date', d.addr?esc(d.addr):'', d.lat==null?'<span class="nopos">à placer</span>':''].filter(Boolean).join(', ')}${texteLimite(d)}</div>
   </button>`;
 }
 

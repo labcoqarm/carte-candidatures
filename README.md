@@ -1,6 +1,6 @@
 # Carte des candidatures
 
-Carte pour suivre ses candidatures d'emploi : chaque offre est un point sur un fond OpenStreetMap, avec son statut (à faire, en cours, refus ou clos), ses dates et ses notes. Un seul fichier HTML, sans serveur ni compte.
+Carte pour suivre ses candidatures d'emploi : chaque offre est un point sur le Plan IGN atténué, avec son statut (à faire, en cours, refus ou clos), ses dates et ses notes. Un seul fichier HTML, sans serveur ni compte.
 
 Carte en ligne, avec des offres fictives : https://labcoqarm.github.io/carte-candidatures/
 
@@ -35,7 +35,7 @@ Testée sur Hellowork, Emploi territorial, Teamtailor, Akkodis, France Travail, 
 
 ## Fonds de carte
 
-OpenStreetMap France (par défaut), OpenStreetMap HOT, Esri plan, OpenTopoMap et Esri satellite. Si un fond refuse de servir ses tuiles, la carte passe au suivant.
+Plan IGN atténué (par défaut, couleurs adoucies pour que les points ressortent), Plan IGN, OpenStreetMap France, OpenStreetMap HOT, Esri plan, OpenTopoMap et Esri satellite. Si un fond refuse de servir ses tuiles, la carte passe au suivant.
 
 ## Fichiers
 
